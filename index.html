@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>서로 하나씩</title>
+<meta name="claude:search" content="도깨비와 카드를 나눠 갖는 2D 횡스크롤 액션 로그라이크 게임. 갓 쓴 칼잡이로 방 7개를 지나 도깨비 대장과 싸운다. 방마다 증강 카드 3장 중 하나는 내가 갖고 하나는 적에게 준다. 손으로 그린 만화영화 같은 그림, 노을 진 기와 마을. Side-scrolling roguelite with augment drafting.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&family=Yeon+Sung&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#fbf0dc;--bg:#2a1a24;--red:#c8321f;--gold:#ffd45c;--teal:#2f7f74;--pap:#f3e4c4;--dk:#2a1a18}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;height:100dvh;display:grid;place-items:center;touch-action:manipulation}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}h1,h2,.nm,#ban{font-family:"Yeon Sung","IBM Plex Sans KR",serif;font-weight:400;line-height:1.05}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#stage::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 58%,#1a0c1866 100%)}#stage{position:relative;width:min(100vw,177.78dvh);aspect-ratio:16/9;overflow:hidden}
+#cv{width:100%;height:100%;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="stage"><canvas id="cv" width="384" height="216" role="img" aria-label="게임 화면"></canvas>
+<style>
+#hud{position:absolute;inset:0;pointer-events:none;font-size:14px;font-weight:600;text-shadow:0 0 3px #2a1a24,0 0 3px #2a1a24,0 1px 5px #2a1a24}#hud[hidden],#boss[hidden]{display:none}
+#hp{position:absolute;left:12px;top:12px;width:min(220px,38%);height:24px;background:#2a1a24;border:2.5px solid #2a1a24;border-radius:14px 9px 15px 8px;overflow:hidden;box-shadow:0 0 0 2px #f3e4c4}
+#hpf{height:100%;background:linear-gradient(#e8604a 45%,#c23a2a 45%);transition:width .15s}#hpt{position:absolute;inset:0;text-align:center;font-size:13px;line-height:19px}
+#hp.hit{animation:hit .25s}@keyframes hit{30%{transform:translate(4px,2px)}60%{transform:translate(-3px,-1px)}}
+#tals{position:absolute;left:12px;top:46px;display:flex;gap:4px}#tals i{width:12px;height:20px;background:#2a1a2488;border:1.5px solid #2a1a24;border-radius:2px 3px 2px 4px;transform:rotate(-3deg)}#tals i:nth-child(even){transform:rotate(3deg)}#tals i.on{background:linear-gradient(var(--gold) 30%,var(--red) 30% 42%,var(--gold) 42% 60%,var(--red) 60% 70%,var(--gold) 70%)}
+.sk{position:absolute;left:12px;top:74px;display:flex;gap:6px}.sk b{min-width:34px;height:24px;padding:0 7px;text-align:center;line-height:22px;font-size:13px;background:linear-gradient(90deg,#8e1f17 var(--p,0%),#2a1a24cc 0);border:2px solid #2a1a24;border-radius:9px 6px 10px 5px;color:#f0dfc0}.sk .on{color:#2a1a18;background:var(--gold);text-shadow:none}
+.tr{position:absolute;right:10px;top:8px;display:flex;gap:8px;align-items:center;pointer-events:auto}.tr button{min-height:32px;padding:2px 10px;background:#2a1a24cc;border:2px solid #2a1a24;border-radius:10px 7px 11px 6px;font-size:13px}
+#boss{position:absolute;left:22%;right:22%;bottom:14px;height:15px;background:#2a1a24;border:2.5px solid #2a1a24;border-radius:9px 7px 10px 6px;overflow:hidden;box-shadow:0 0 0 2px var(--gold)}#bossf{height:100%;background:var(--gold)}
+#ban{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:clamp(28px,6vw,52px);opacity:0;transition:opacity .4s}#ban.on{opacity:1}#ban small{display:block;margin-top:10px;font:600 clamp(14px,2.4vw,20px)/1.4 "IBM Plex Sans KR",sans-serif}#ban b,.keys .red{color:#ff5a4a}
+</style>
+<div id="hud" hidden><div id="hp"><div id="hpf"></div><div id="hpt"></div></div><div id="tals" role="img"></div><div class="sk"><b id="kv">V</b><b id="kq">Q</b><b id="kr">R</b></div><div class="tr"><span id="rm"></span><button data-a="mute" id="mute">소리 끄기</button><button data-a="pause">멈춤</button></div><div id="ban"></div><div id="boss" hidden role="img" aria-label="대장 체력"><div id="bossf"></div></div></div>
+</div>
+<style>
+#over{position:fixed;inset:0;display:none;overflow-y:auto;background:#1a0d10c4;padding:16px}#over.on{display:grid}
+.sheet{margin:auto;width:min(860px,100%);display:grid;gap:14px;justify-items:center;text-align:center}
+#over.title{background:linear-gradient(#3a1c2c8c 0%,#3a1c2c66 55%,#3a1c2c00 82%);align-items:start;padding-top:9dvh}#over.title .sheet{margin-top:0}#over.title .sheet{gap:12px}
+h1{font-size:clamp(56px,13vw,112px);text-shadow:0 0 4px #5a2230,0 4px 0 #7a2a2a,0 6px 22px #3a1424aa}h2{font-size:clamp(30px,5.5vw,44px)}
+.lead{max-width:34em;text-wrap:balance}.rec,.hint{font-size:14px;color:#e2cfae}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.row button{min-height:44px;padding:8px 20px;background:#3b2329;border:2.5px solid #2a1a24;border-radius:255px 18px 225px 16px/16px 225px 18px 255px;box-shadow:0 0 0 1.5px #d9b98a}.row button:hover{background:#523329}.row .main{background:var(--red);box-shadow:0 0 0 2px #ffd9a8;font-weight:600}.row .main:hover{background:#dd4029}
+.hand{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%}
+.card{position:relative;display:grid;grid-template-rows:auto 1fr auto;text-align:left;padding:0;background:var(--pap);color:var(--dk);border:5px solid #8d99a3;border-radius:16px 11px 18px 9px;overflow:hidden;box-shadow:0 0 0 2.5px #2a1a24,0 8px 18px #0006;transition:transform .12s}.card.gold,.cat .gold{border-color:#e0a21e}.card.prism,.cat .prism{border-color:#0000;background:linear-gradient(var(--pap),var(--pap)) padding-box,linear-gradient(135deg,#d9443a,#e0a21e,#2f9c7c,#3b6fb5) border-box}
+.card:hover,.card:focus-visible{transform:translateY(-5px)}.nm{font-size:28px;padding:14px 14px 4px}.card span{display:block}.me,.card .foe{padding:8px 14px 12px;font-size:15px;line-height:1.45;word-break:keep-all}.n{font-weight:600}.me .n,.cat .n{color:#a02c1c}.card .foe .n{color:var(--gold)}.cat .foe .n{color:#15564f}.cat i{display:block;font-style:normal;font-size:13px;font-weight:600}
+.card i{display:block;font-style:normal;font-size:13px;font-weight:600;color:#a02c1c}
+.card .foe{background:#1d5a54;color:#eafff8;min-height:84px}.card .foe i{color:#9fe5d3}
+.card.mine{filter:brightness(.6)}.card.give .me{opacity:.4}.card.give .nm{opacity:.7}.stamp{position:absolute;right:10px;top:10px;color:var(--red);border:3px solid;padding:0 6px;font-weight:600;transform:rotate(8deg)}
+details{width:100%}summary{cursor:pointer;min-height:44px;line-height:44px}.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:100%;text-align:left}.two h3{font-size:16px;color:var(--gold)}.two section+section h3{color:#7fd8c4}
+ul{list-style:none}li{font-size:14px;padding:5px 0;border-bottom:1px solid #ffffff1f;word-break:keep-all}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;text-align:left}.keys dt{color:var(--gold);font-weight:600}
+.cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;width:100%;text-align:left}.cat article{background:var(--pap);color:var(--dk);border:3px solid #8d99a3;border-radius:12px 8px 13px 7px;padding:10px 12px;font-size:14px;word-break:keep-all}.cat h3{font-size:17px}.cat small{color:#a02c1c}.cat .foe{color:#15564f}
+#pad{display:none}@media(pointer:coarse){#pad.live{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;align-items:end;padding:12px;pointer-events:none}#pad div{display:grid;gap:8px;grid-template-columns:repeat(2,64px)}#pad div+div{grid-template-columns:repeat(3,58px)}#pad div+div button{height:58px}#pad div+div .wide{grid-column:span 3;height:48px}#pad button{height:64px;background:#fbf0dc33;border:2px solid #fbf0dc88;border-radius:50%;pointer-events:auto;user-select:none;-webkit-user-select:none;touch-action:none;font-size:14px;font-weight:600}#pad .dn{background:#c8321faa}#pad .wide{grid-column:span 2;height:44px;border-radius:22px}}
+@media(max-width:600px){.hand{grid-template-columns:1fr;gap:10px}.nm{font-size:24px;padding:8px 12px 0}.me,.card .foe{padding:4px 12px 8px;min-height:0!important}.two{grid-template-columns:1fr}.tr button{padding:2px 7px}}
+@media(max-width:600px) and (orientation:portrait){body{place-items:start center;padding-top:8vh}}
+@media(max-height:520px){.sheet{gap:8px}#over{padding:10px}.nm{font-size:23px;padding:8px 12px 0}.me,.card .foe{padding:4px 12px 8px;font-size:14px}.card .foe{min-height:66px}h1{font-size:64px}h2{font-size:30px}}
+</style>
+<div id="pad"><div><button data-k="left">왼쪽</button><button data-k="right">오른쪽</button><button data-k="down" class="wide">아래</button></div><div><button data-k="spin">회오리</button><button data-k="ult">신명</button><button data-k="tal">부적</button><button data-k="parry">패링</button><button data-k="atk">칼</button><button data-k="dash">대시</button><button data-k="jump" class="wide">점프</button></div></div>
+<div id="over" class="on" role="dialog" aria-label="메뉴"><div class="sheet"><p>그림을 불러오는 중</p></div></div>
+<script src="cards.js"></script><script src="art.js"></script><script src="game.js"></script><script src="draw.js"></script><script src="ui.js"></script>
+</body></html>
